@@ -21,7 +21,7 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-
+#include <string.h>
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -41,23 +41,24 @@
 
 /* Private variables ---------------------------------------------------------*/
 UART_HandleTypeDef huart1;
+DMA_HandleTypeDef hdma_usart1_rx;
+DMA_HandleTypeDef hdma_usart1_tx;
 
 /* USER CODE BEGIN PV */
-static volatile uint8_t rx_byte;
-
+#define RX_BUF 512
+#define TX_BUF 512
+static uint8_t rx_buf[RX_BUF];
+static uint8_t tx_buf[TX_BUF];
+static volatile uint8_t tx_busy = 0;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
 void SystemClock_Config(void);
 static void MX_GPIO_Init(void);
+static void MX_DMA_Init(void);
 static void MX_USART1_UART_Init(void);
 /* USER CODE BEGIN PFP */
-static void uart_it_start(void) {
-  // arm the first 1-byte interrupt receive
-  HAL_UART_Receive_IT(&huart1, (uint8_t*)&rx_byte, 1);
-}
-
-
+static void start_rx_idle(void);
 /* USER CODE END PFP */
 
 /* Private user code ---------------------------------------------------------*/
@@ -95,10 +96,12 @@ int main(void)
 
   /* Initialize all configured peripherals */
   MX_GPIO_Init();
+  MX_DMA_Init();
   MX_USART1_UART_Init();
   /* USER CODE BEGIN 2 */
+  HAL_UART_Transmit(&huart1, (uint8_t*)"DMA/IDLE ready\r\n", 16, 100);
+  start_rx_idle();
 
-	uart_it_start();
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -108,7 +111,6 @@ int main(void)
 
       HAL_GPIO_TogglePin(GPIOC, GPIO_PIN_13);  // Toggle LED
       HAL_Delay(500);
-
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
@@ -189,6 +191,25 @@ static void MX_USART1_UART_Init(void)
 }
 
 /**
+  * Enable DMA controller clock
+  */
+static void MX_DMA_Init(void)
+{
+
+  /* DMA controller clock enable */
+  __HAL_RCC_DMA1_CLK_ENABLE();
+
+  /* DMA interrupt init */
+  /* DMA1_Channel4_IRQn interrupt configuration */
+  HAL_NVIC_SetPriority(DMA1_Channel4_IRQn, 0, 0);
+  HAL_NVIC_EnableIRQ(DMA1_Channel4_IRQn);
+  /* DMA1_Channel5_IRQn interrupt configuration */
+  HAL_NVIC_SetPriority(DMA1_Channel5_IRQn, 0, 0);
+  HAL_NVIC_EnableIRQ(DMA1_Channel5_IRQn);
+
+}
+
+/**
   * @brief GPIO Initialization Function
   * @param None
   * @retval None
@@ -221,29 +242,37 @@ static void MX_GPIO_Init(void)
 }
 
 /* USER CODE BEGIN 4 */
-// HAL callback fires on each received byte
-void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
+static void start_rx_idle(void)
+{
+  HAL_UARTEx_ReceiveToIdle_DMA(&huart1, rx_buf, RX_BUF);
+  __HAL_DMA_DISABLE_IT(huart1.hdmarx, DMA_IT_HT);
+}
+
+void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t Size)
 {
   if (huart->Instance == USART1) {
-    uint8_t b = (uint8_t)rx_byte;
+    uint16_t n = (Size > TX_BUF) ? TX_BUF : Size;
+    memcpy(tx_buf, rx_buf, n);
 
-    // echo the byte
-    HAL_UART_Transmit(&huart1, &b, 1, 10);
+    start_rx_idle();  // re-arm RX immediately
 
-    // example: toggle LED on 'A'
-    if (b == 'A') HAL_GPIO_TogglePin(GPIOC, GPIO_PIN_13);
-
-    // re-arm for the next byte
-    HAL_UART_Receive_IT(&huart1, (uint8_t*)&rx_byte, 1);
+    if (n > 0) {
+      if (!tx_busy) {
+        // TRY TX-DMA first; if it fails, fall back to blocking TX (temporary)
+        if (HAL_UART_Transmit_DMA(&huart1, tx_buf, n) == HAL_OK) {
+          tx_busy = 1;
+        } else {
+          HAL_UART_Transmit(&huart1, tx_buf, n, 200);
+        }
+      }
+    }
   }
 }
 
-// if an error occurs (overrun, etc.), just re-arm cleanly
-void HAL_UART_ErrorCallback(UART_HandleTypeDef *huart)
+void HAL_UART_TxCpltCallback(UART_HandleTypeDef *huart)
 {
   if (huart->Instance == USART1) {
-    HAL_UART_AbortReceive_IT(&huart1);
-    uart_it_start();
+    tx_busy = 0;
   }
 }
 /* USER CODE END 4 */
