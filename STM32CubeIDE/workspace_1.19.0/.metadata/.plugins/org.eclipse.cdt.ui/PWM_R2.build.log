@@ -1,0 +1,10 @@
+14:47:56 **** Incremental Build of configuration Debug for project PWM_R2 ****
+make -j16 all 
+arm-none-eabi-size  PWM_R2.elf 
+   text	   data	    bss	    dec	    hex	filename
+  15712	     92	   2140	  17944	   4618	PWM_R2.elf
+Finished building: default.size.stdout
+ 
+
+14:47:56 Build Finished. 0 errors, 0 warnings. (took 210ms)
+

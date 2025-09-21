@@ -1,0 +1,10 @@
+14:47:56 **** Incremental Build of configuration Debug for project USB__ ****
+make -j16 all 
+arm-none-eabi-size  USB__.elf 
+   text	   data	    bss	    dec	    hex	filename
+  30708	    380	   6180	  37268	   9194	USB__.elf
+Finished building: default.size.stdout
+ 
+
+14:47:56 Build Finished. 0 errors, 0 warnings. (took 276ms)
+

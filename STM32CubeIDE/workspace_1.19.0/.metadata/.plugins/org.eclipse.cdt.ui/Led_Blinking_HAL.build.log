@@ -1,0 +1,10 @@
+14:47:55 **** Incremental Build of configuration Debug for project Led_Blinking_HAL ****
+make -j16 all 
+arm-none-eabi-size  Led_Blinking_HAL.elf 
+   text	   data	    bss	    dec	    hex	filename
+   4608	     12	   1572	   6192	   1830	Led_Blinking_HAL.elf
+Finished building: default.size.stdout
+ 
+
+14:47:56 Build Finished. 0 errors, 0 warnings. (took 201ms)
+

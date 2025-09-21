@@ -1,0 +1,17 @@
+14:50:02 **** Incremental Build of configuration Debug for project freeRTOS_1 ****
+make -j16 all 
+arm-none-eabi-gcc "../Core/Src/main.c" -mcpu=cortex-m3 -std=gnu11 -g3 -DDEBUG -DUSE_HAL_DRIVER -DSTM32F103xB -c -I../Core/Inc -I../Drivers/STM32F1xx_HAL_Driver/Inc/Legacy -I../Drivers/STM32F1xx_HAL_Driver/Inc -I../Drivers/CMSIS/Device/ST/STM32F1xx/Include -I../Drivers/CMSIS/Include -I../Middlewares/Third_Party/FreeRTOS/Source/include -I../Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2 -I../Middlewares/Third_Party/FreeRTOS/Source/portable/GCC/ARM_CM3 -O0 -ffunction-sections -fdata-sections -Wall -fstack-usage -fcyclomatic-complexity -MMD -MP -MF"Core/Src/main.d" -MT"Core/Src/main.o" --specs=nano.specs -mfloat-abi=soft -mthumb -o "Core/Src/main.o"
+arm-none-eabi-gcc -o "freeRTOS_1.elf" @"objects.list"   -mcpu=cortex-m3 -T"C:\Users\user\STM32CubeIDE\workspace_1.19.0\freeRTOS_1\STM32F103C8TX_FLASH.ld" --specs=nosys.specs -Wl,-Map="freeRTOS_1.map" -Wl,--gc-sections -static --specs=nano.specs -mfloat-abi=soft -mthumb -Wl,--start-group -lc -lm -Wl,--end-group
+Finished building target: freeRTOS_1.elf
+ 
+arm-none-eabi-size  freeRTOS_1.elf 
+arm-none-eabi-objdump -h -S freeRTOS_1.elf  > "freeRTOS_1.list"
+   text	   data	    bss	    dec	    hex	filename
+  20052	     96	  11680	  31828	   7c54	freeRTOS_1.elf
+Finished building: default.size.stdout
+ 
+Finished building: freeRTOS_1.list
+ 
+
+14:50:03 Build Finished. 0 errors, 0 warnings. (took 861ms)
+

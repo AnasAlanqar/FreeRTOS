@@ -22,6 +22,8 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include <string.h>
+#include <stdio.h>
+#include <stdbool.h>
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -45,11 +47,18 @@ DMA_HandleTypeDef hdma_usart1_rx;
 DMA_HandleTypeDef hdma_usart1_tx;
 
 /* USER CODE BEGIN PV */
-#define RX_BUF 512
-#define TX_BUF 512
-static uint8_t rx_buf[RX_BUF];
+#define TX_BUF 64
 static uint8_t tx_buf[TX_BUF];
 static volatile uint8_t tx_busy = 0;
+
+
+// --- R6091U test pattern state ---
+static uint8_t  seq_index = 0;     // increments every frame
+static int16_t  yaw_centi_deg = 0; // 0.01 deg units
+static int16_t  rate_centi_dps = 0;
+static int16_t  ax_mg = 0, ay_mg = 0, az_mg = 1000; //
+static int8_t   turn_cnt = 0;
+static bool     inject_bad_crc = false;  // set true to test python script integrity
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -58,11 +67,46 @@ static void MX_GPIO_Init(void);
 static void MX_DMA_Init(void);
 static void MX_USART1_UART_Init(void);
 /* USER CODE BEGIN PFP */
-static void start_rx_idle(void);
+
 /* USER CODE END PFP */
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
+// checksum = sum of bytes [2..13] modulo 256 (header excluded) >> check
+static inline uint8_t r6091u_checksum(const uint8_t *b)
+{
+  uint16_t s = 0;
+  for (int i = 2; i <= 13; ++i) s += b[i];
+  return (uint8_t)(s & 0xFF);
+}
+
+// Fill tx_buf with one R6091U frame, return length
+static uint16_t make_r6091u_frame(uint8_t *out)
+{
+  out[0] = 0xAA; out[1] = 0x00;  // header
+  out[2] = seq_index;            // index
+
+  out[3] = (uint8_t)(yaw_centi_deg & 0xFF);
+  out[4] = (uint8_t)((yaw_centi_deg >> 8) & 0xFF);
+
+  out[5] = (uint8_t)(rate_centi_dps & 0xFF);
+  out[6] = (uint8_t)((rate_centi_dps >> 8) & 0xFF);
+
+  out[7]  = (uint8_t)(ax_mg & 0xFF);
+  out[8]  = (uint8_t)((ax_mg >> 8) & 0xFF);
+  out[9]  = (uint8_t)(ay_mg & 0xFF);
+  out[10] = (uint8_t)((ay_mg >> 8) & 0xFF);
+  out[11] = (uint8_t)(az_mg & 0xFF);
+  out[12] = (uint8_t)((az_mg >> 8) & 0xFF);
+
+  out[13] = (uint8_t)turn_cnt;
+
+  uint8_t sum = r6091u_checksum(out);
+  if (inject_bad_crc) sum ^= 0x01; // optional corruption for testing
+  out[14] = sum;
+
+  return 15;
+}
 
 
 
@@ -99,18 +143,42 @@ int main(void)
   MX_DMA_Init();
   MX_USART1_UART_Init();
   /* USER CODE BEGIN 2 */
-  HAL_UART_Transmit(&huart1, (uint8_t*)"DMA/IDLE ready\r\n", 16, 100);
-  start_rx_idle();
+//  HAL_UART_Transmit(&huart1, (uint8_t*)"R6091U TX ready\r\n", 17, 100);
+
 
   /* USER CODE END 2 */
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
+  uint32_t next_ms = HAL_GetTick();    // schedule
   while (1)
   {
 
-      HAL_GPIO_TogglePin(GPIOC, GPIO_PIN_13);  // Toggle LED
-      HAL_Delay(500);
+
+      uint32_t now = HAL_GetTick();
+      if ((int32_t)(now - next_ms) >= 0) {
+        next_ms += 20; // 50 Hz
+
+        // simple evolving test pattern
+        yaw_centi_deg   += 3;            // ~0.03 deg/step
+        if (yaw_centi_deg > 18000) { yaw_centi_deg -= 36000; turn_cnt++; }
+        rate_centi_dps   = 1250;         // 12.50 deg/s constant
+        ax_mg            = 0;
+        ay_mg            = 0;
+        az_mg            = 1000;         // ~1g
+
+        uint16_t n = make_r6091u_frame(tx_buf);
+
+        if (!tx_busy && HAL_UART_Transmit_DMA(&huart1, tx_buf, n) == HAL_OK) {
+          tx_busy = 1;
+        } else {
+          // if DMA busy fall back once in a while
+          HAL_UART_Transmit(&huart1, tx_buf, n, 50);
+        }
+
+        seq_index++;
+        HAL_GPIO_TogglePin(GPIOC, GPIO_PIN_13);
+      }
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
@@ -242,33 +310,7 @@ static void MX_GPIO_Init(void)
 }
 
 /* USER CODE BEGIN 4 */
-static void start_rx_idle(void)
-{
-  HAL_UARTEx_ReceiveToIdle_DMA(&huart1, rx_buf, RX_BUF);
-  __HAL_DMA_DISABLE_IT(huart1.hdmarx, DMA_IT_HT);
-}
-
-void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t Size)
-{
-  if (huart->Instance == USART1) {
-    uint16_t n = (Size > TX_BUF) ? TX_BUF : Size;
-    memcpy(tx_buf, rx_buf, n);
-
-    start_rx_idle();  // re-arm RX immediately
-
-    if (n > 0) {
-      if (!tx_busy) {
-        // TRY TX-DMA first; if it fails, fall back to blocking TX (temporary)
-        if (HAL_UART_Transmit_DMA(&huart1, tx_buf, n) == HAL_OK) {
-          tx_busy = 1;
-        } else {
-          HAL_UART_Transmit(&huart1, tx_buf, n, 200);
-        }
-      }
-    }
-  }
-}
-
+//call back function
 void HAL_UART_TxCpltCallback(UART_HandleTypeDef *huart)
 {
   if (huart->Instance == USART1) {

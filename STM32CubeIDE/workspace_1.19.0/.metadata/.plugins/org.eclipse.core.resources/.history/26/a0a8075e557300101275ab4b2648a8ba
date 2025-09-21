@@ -1,0 +1,20 @@
+#define RCC_APB2ENR (*(volatile unsigned int*)0x40021018)
+#define GPIOC_CRH   (*(volatile unsigned int*)0x40011004)
+#define GPIOC_ODR   (*(volatile unsigned int*)0x4001100C)
+
+void delay(volatile unsigned int t) {
+    while (t--) {
+        for (volatile int i = 0; i < 16000; i++);
+    }
+}
+
+int main() {
+    RCC_APB2ENR |= (1 << 4);       // Enable GPIOC clock
+    GPIOC_CRH &= ~(0xF << 20);     // Clear MODE13 and CNF13 bits
+    GPIOC_CRH |=  (0x2 << 20);     // Output mode, 2MHz, push-pull
+
+    while (1) {
+        GPIOC_ODR ^= (1 << 13);    // Toggle PC13
+        delay(250);                // Roughly 250ms
+    }
+}

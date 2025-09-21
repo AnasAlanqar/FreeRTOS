@@ -1,0 +1,10 @@
+14:47:57 **** Incremental Build of configuration Debug for project led_blink_baremetal ****
+make -j16 all 
+arm-none-eabi-size  led_blink_baremetal.elf 
+   text	   data	    bss	    dec	    hex	filename
+    700	      0	   1568	   2268	    8dc	led_blink_baremetal.elf
+Finished building: default.size.stdout
+ 
+
+14:47:58 Build Finished. 0 errors, 0 warnings. (took 161ms)
+

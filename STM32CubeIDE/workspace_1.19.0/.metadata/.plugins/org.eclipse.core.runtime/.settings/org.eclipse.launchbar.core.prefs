@@ -1,0 +1,16 @@
+LaunchTargetManager/org.eclipse.launchbar.core.launchTargetType.local,Local/arch=x86_64
+LaunchTargetManager/org.eclipse.launchbar.core.launchTargetType.local,Local/name=Local
+LaunchTargetManager/org.eclipse.launchbar.core.launchTargetType.local,Local/os=win32
+configDescList=org.eclipse.cdt.dsf.gdb.gdbRemotedescriptorType\:Led_Blinking_HAL Debug,org.eclipse.cdt.dsf.gdb.gdbRemotedescriptorType\:led_blink_baremetal Debug,org.eclipse.cdt.dsf.gdb.gdbRemotedescriptorType\:PWM_R2,org.eclipse.cdt.dsf.gdb.gdbRemotedescriptorType\:pwm_rw,org.eclipse.cdt.dsf.gdb.gdbRemotedescriptorType\:DMA_rgb Debug,org.eclipse.cdt.dsf.gdb.gdbRemotedescriptorType\:ADC_r,org.eclipse.cdt.dsf.gdb.gdbRemotedescriptorType\:uart,org.eclipse.cdt.dsf.gdb.gdbRemotedescriptorType\:USB__,org.eclipse.cdt.dsf.gdb.gdbRemotedescriptorType\:freeRTOS_1
+eclipse.preferences.version=1
+org.eclipse.cdt.dsf.gdb.gdbRemotedescriptorType\:ADC_r/activeLaunchMode=debug
+org.eclipse.cdt.dsf.gdb.gdbRemotedescriptorType\:ADC_r/activeLaunchTarget=null\:---
+org.eclipse.cdt.dsf.gdb.gdbRemotedescriptorType\:DMA_rgb\ Debug/activeLaunchMode=debug
+org.eclipse.cdt.dsf.gdb.gdbRemotedescriptorType\:DMA_rgb\ Debug/activeLaunchTarget=null\:---
+org.eclipse.cdt.dsf.gdb.gdbRemotedescriptorType\:Led_Blinking_HAL\ Debug/activeLaunchMode=debug
+org.eclipse.cdt.dsf.gdb.gdbRemotedescriptorType\:Led_Blinking_HAL\ Debug/activeLaunchTarget=null\:---
+org.eclipse.cdt.dsf.gdb.gdbRemotedescriptorType\:led_blink_baremetal\ Debug/activeLaunchMode=debug
+org.eclipse.cdt.dsf.gdb.gdbRemotedescriptorType\:led_blink_baremetal\ Debug/activeLaunchTarget=null\:---
+org.eclipse.cdt.dsf.gdb.gdbRemotedescriptorType\:pwm_rw/activeLaunchMode=debug
+org.eclipse.cdt.dsf.gdb.gdbRemotedescriptorType\:test_2\ Debug/activeLaunchMode=debug
+org.eclipse.cdt.dsf.gdb.gdbRemotedescriptorType\:test_2\ Debug/activeLaunchTarget=null\:---
